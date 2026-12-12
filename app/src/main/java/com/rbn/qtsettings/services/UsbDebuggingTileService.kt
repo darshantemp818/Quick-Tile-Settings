@@ -1,7 +1,11 @@
 package com.rbn.qtsettings.services
 
 import android.content.Context
+import android.database.ContentObserver
 import android.graphics.drawable.Icon
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.widget.Toast
@@ -27,6 +31,27 @@ class UsbDebuggingTileService : TileService() {
     private lateinit var autoRevert: UsbAutoRevert
     private var subtitleScope: CoroutineScope? = null
 
+    private val devOptionsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            applyCustomTweaksIfEnabled()
+        }
+    }
+
+    private fun applyCustomTweaksIfEnabled() {
+        if (!actions.hasPermission()) return
+        val devEnabled = Settings.Global.getInt(
+            contentResolver,
+            Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+            0
+        ) == 1
+        if (devEnabled) {
+            Settings.Global.putFloat(contentResolver, Settings.Global.WINDOW_ANIMATION_SCALE, 0.5f)
+            Settings.Global.putFloat(contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 0.5f)
+            Settings.Global.putFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0.5f)
+            Settings.Global.putLong(contentResolver, "adb_allowed_connection_time", 0L)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         val container = (application as QuickTileSettingsApplication).container
@@ -35,10 +60,18 @@ class UsbDebuggingTileService : TileService() {
         // service and so direct actions from the app cancel it.
         actions = container.usbActions
         autoRevert = container.usbAutoRevert
+
+        contentResolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+            false,
+            devOptionsObserver
+        )
+        applyCustomTweaksIfEnabled()
     }
 
     override fun onStartListening() {
         super.onStartListening()
+        applyCustomTweaksIfEnabled()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { subtitleScope = it }
         scope.launch {
             autoRevert.remainingSeconds.collectLatest { remaining ->
@@ -141,6 +174,7 @@ class UsbDebuggingTileService : TileService() {
 
     // The pending revert deliberately outlives this service now; only the rendering stops.
     override fun onDestroy() {
+        contentResolver.unregisterContentObserver(devOptionsObserver)
         subtitleScope?.cancel()
         subtitleScope = null
         super.onDestroy()

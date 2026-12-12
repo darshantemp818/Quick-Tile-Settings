@@ -119,6 +119,17 @@
         </service>
 
         <service
+            android:name=".services.AnimationScaleTileService"
+            android:exported="true"
+            android:icon="@android:drawable/ic_media_ff"
+            android:label="Animation Scale"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".services.VpnMonitoringService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

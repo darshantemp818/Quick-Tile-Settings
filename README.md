@@ -129,4 +129,4 @@ The debug APK is written to `app/build/outputs/apk/debug/`. The app uses Kotlin,
    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/image?repos=RBN-Apps/Quick-Tile-Settings&type=date&legend=top-left" />
    <img alt="Star History Chart" src="https://api.star-history.com/image?repos=RBN-Apps/Quick-Tile-Settings&type=date&legend=top-left" />
  </picture>
-</a>
+</a> 
